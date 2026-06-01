@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kwik Kai Butcher — Interactive Sales Dashboard</title>
+<style>
+  :root {
+    --bg:#f5f7fb; --panel:#ffffff; --ink:#102033; --muted:#667085;
+    --line:#d9e2ec; --blue:#1f4e79; --navy:#12263a; --red:#b91c1c;
+    --green:#2e7d32; --gold:#d89b2b; --teal:#0f766e; --orange:#c96e2c;
+    --shadow: 0 10px 25px rgba(16,32,51,.08);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: Inter, Aptos, Segoe UI, Arial, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:linear-gradient(135deg,var(--navy),#213b5a); color:#fff; padding:32px 42px 26px; }
+  header h1 { margin:0; font-size:34px; letter-spacing:.2px; }
+  header p { margin:8px 0 0; opacity:.85; font-size:14px; }
+  .wrap { max-width:1480px; margin:0 auto; padding:24px; }
+  .download-bar { display:flex; gap:12px; flex-wrap:wrap; margin:18px 0 6px; }
+  .btn { display:inline-block; background:var(--navy); color:#fff; text-decoration:none; padding:11px 16px; border-radius:10px; font-weight:800; font-size:13px; }
+  .btn.secondary { background:#fff; color:var(--navy); border:1px solid var(--line); }
+  .grid { display:grid; gap:18px; }
+  .kpis { grid-template-columns: repeat(6, minmax(150px,1fr)); }
+  .two { grid-template-columns: 1.1fr .9fr; }
+  .three { grid-template-columns: repeat(3, 1fr); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); padding:18px; }
+  .kpi { border-radius:16px; background:#fff; border:1px solid var(--line); padding:16px; box-shadow:var(--shadow); position:relative; overflow:hidden; min-height:112px; }
+  .kpi:before { content:""; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--blue); }
+  .kpi.red:before { background:var(--red); } .kpi.green:before { background:var(--green); }
+  .kpi.gold:before { background:var(--gold); } .kpi.teal:before { background:var(--teal); }
+  .kpi small { color:var(--muted); text-transform:uppercase; font-weight:900; font-size:11px; letter-spacing:.55px; }
+  .kpi strong { display:block; margin-top:9px; font-size:25px; line-height:1.05; }
+  .kpi span { display:block; margin-top:8px; color:var(--muted); font-size:12px; }
+  h2 { margin:0 0 14px; font-size:21px; }
+  h3 { margin:0 0 12px; font-size:16px; color:var(--navy); }
+  .sub { color:var(--muted); font-size:13px; margin-top:-8px; margin-bottom:14px; }
+  svg { width:100%; height:330px; display:block; overflow:visible; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th,td { padding:10px 9px; border-bottom:1px solid #e8eef5; text-align:right; white-space:nowrap; }
+  th { color:#fff; background:var(--blue); font-size:11px; text-transform:uppercase; letter-spacing:.4px; }
+  td:first-child, th:first-child { text-align:left; }
+  tr:hover td { background:#f8fbff; }
+  .tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .tab { border:1px solid var(--line); background:#fff; padding:9px 13px; border-radius:999px; font-weight:900; cursor:pointer; color:var(--navy); }
+  .tab.active { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .summary { font-size:15px; line-height:1.65; color:#223044; }
+  .recos { margin:0; padding-left:19px; line-height:1.58; }
+  .recos li { margin:8px 0; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; color:var(--muted); font-size:12px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
+  details { margin-top:18px; }
+  summary { cursor:pointer; font-weight:900; color:var(--navy); padding:10px 0; }
+  .note { color:var(--muted); font-size:12px; }
+  footer { text-align:center; color:var(--muted); padding:26px; font-size:12px; }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2,1fr); } .two,.three { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>KWIK KAI BUTCHER — Interactive Sales Dashboard</h1>
+  <p>Advanced sales analysis from the uploaded AI database • 2026 YTD through <b id="cutoff"></b></p>
+  <div class="download-bar">
+    <a class="btn" href="kwik_kai_ceo_sales_dashboard.pptx" download>Download PowerPoint</a>
+    <a class="btn" href="kwik_kai_analytics_export.xlsx" download>Download Excel</a>
+    <a class="btn secondary" href="#weekly">Jump to Weekly KPI</a>
+    <a class="btn secondary" href="#monthly">Jump to Monthly Data</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="grid kpis" id="kpiCards"></section>
+
+  <section class="grid two" style="margin-top:18px;">
+    <div class="panel">
+      <h2>CEO Executive Summary</h2>
+      <div class="summary" id="execSummary"></div>
+    </div>
+    <div class="panel">
+      <h2>3 Strategic Recommendations</h2>
+      <ol class="recos" id="recommendations"></ol>
+    </div>
+  </section>
+
+  <section class="grid two" style="margin-top:18px;">
+    <div class="panel">
+      <h2>Monthly Sales vs Target</h2>
+      <p class="sub">YTD months: target, actual, and achievement movement.</p>
+      <div id="monthlyChart"></div>
+      <div class="legend"><span><i class="dot" style="background:#b84d4d"></i>Target</span><span><i class="dot" style="background:#3d73a8"></i>Actual</span></div>
+    </div>
+    <div class="panel">
+      <h2>Weekly Trend W01 to Current</h2>
+      <p class="sub">Weekly actual vs target. Latest week shown: <b id="latestWeek"></b>.</p>
+      <div id="weeklyChart"></div>
+      <div class="legend"><span><i class="dot" style="background:#b84d4d"></i>Actual</span><span><i class="dot" style="background:#3d73a8"></i>Target</span></div>
+    </div>
+  </section>
+
+  <section class="grid two" style="margin-top:18px;">
+    <div class="panel">
+      <h2>Top 5 Products Per Month</h2>
+      <p class="sub">Clickable tabs. Ranking is based on monthly sales amount.</p>
+      <div class="tabs" id="productTabs"></div>
+      <div id="topProductsTable"></div>
+    </div>
+    <div class="panel">
+      <h2>Payment Method Breakdown</h2>
+      <p class="sub">Cash, BSP, Kina, and credit mix.</p>
+      <div id="paymentChart"></div>
+    </div>
+  </section>
+
+  <section class="grid two" style="margin-top:18px;">
+    <div class="panel">
+      <h2>Historical Revenue 2018–2026</h2>
+      <p class="sub">2026 is YTD through the current data cut-off; earlier years are full-year totals from the sheet.</p>
+      <div id="annualChart"></div>
+    </div>
+    <div class="panel">
+      <h2>Daily Sales Chart — Current Month</h2>
+      <p class="sub" id="dailySub"></p>
+      <div id="dailyChart"></div>
+    </div>
+  </section>
+
+  <section id="monthly" class="panel" style="margin-top:18px;">
+    <h2>Monthly Full Data Section</h2>
+    <div id="monthlyTable"></div>
+  </section>
+
+  <section id="weekly" class="panel" style="margin-top:18px;">
+    <h2>Weekly Sales Data — KPI Section</h2>
+    <div id="weeklyTable"></div>
+  </section>
+
+  <details class="panel">
+    <summary>View Daily 2026 Data for Current Month</summary>
+    <div id="dailyTable"></div>
+  </details>
+
+  <p class="note">Note: This dashboard is self-contained. Keep the PowerPoint and Excel files in the same folder as this HTML if you upload it to a static artifact hosting site.</p>
+</div>
+<footer>Kwik Kai Butcher • AI Sales Analytics • Source workbook: Kwik_Kai_Data_for_AI_FULL_DATA_UPDATE.xlsx</footer>
+
+<script>
+const DATA = {"summary": {"current_end": "2026-05-30", "ytd_actual": 1858670.202, "ytd_target": 1928376.228, "ytd_ach": 0.9638524759910078, "ytd_gap": -69706.02599999984, "transactions": 21823, "qty": 72551.04000000001, "atv": 85.17024249644871, "upt": 3.3245218347614904, "trading_days": 128, "avg_daily": 14520.860953125, "short_excess": 164.3779999999824, "refund": 775.9, "yoy_vs_2025_ytd_pct": 0.06745580101032189, "sales_2025_ytd": 1741215.1400000001, "best_month": "January", "best_month_sales": 449070.6, "best_week": "W04", "best_week_sales": 119521.1, "top_product_ytd": {"Name": "LAMB RB", "Sale Amount": 498266.0}}, "monthlyYtd": [{"month": "January", "target": 341378.0, "actual": 449070.6, "qty": 17615.09, "transactions": 4833.0, "cash": 356814.8, "bsp": 48745.5, "kina": 43437.43, "credit": 122.0, "short_excess": 49.13, "refund": 0.0, "trading_days": 26, "calendar_days": 31, "achievement_pct": 1.3154643826, "atv": 92.9175667287, "upt": 3.6447527416, "avg_daily": 17271.9461538462, "gap": 107692.6}, {"month": "February", "target": 311390.412, "actual": 342603.4, "qty": 13154.51, "transactions": 4066.0, "cash": 278534.0, "bsp": 49750.2, "kina": 14244.2, "credit": 115.4, "short_excess": 40.4, "refund": 0.0, "trading_days": 24, "calendar_days": 28, "achievement_pct": 1.100237473, "atv": 84.26055091, "upt": 3.235245942, "avg_daily": 14275.1416666667, "gap": 31212.988}, {"month": "March", "target": 437532.216, "actual": 348515.5, "qty": 13618.9, "transactions": 4231.0, "cash": 286940.0, "bsp": 45670.9, "kina": 15938.8, "credit": 0.0, "short_excess": 34.2, "refund": 0.0, "trading_days": 26, "calendar_days": 31, "achievement_pct": 0.7965482021, "atv": 82.3718978965, "upt": 3.2188371543, "avg_daily": 13404.4423076923, "gap": -89016.716}, {"month": "April", "target": 448422.6, "actual": 344377.102, "qty": 13647.18, "transactions": 4217.0, "cash": 283963.0, "bsp": 45108.0, "kina": 15332.8, "credit": 0.0, "short_excess": 26.698, "refund": 251.0, "trading_days": 26, "calendar_days": 30, "achievement_pct": 0.7679744553, "atv": 81.6640033199, "upt": 3.2362295471, "avg_daily": 13245.2731538462, "gap": -104045.498}, {"month": "May", "target": 389653.0, "actual": 374103.6, "qty": 14515.36, "transactions": 4476.0, "cash": 309204.0, "bsp": 47641.34, "kina": 17272.21, "credit": 0.0, "short_excess": 13.95, "refund": 524.9, "trading_days": 26, "calendar_days": 30, "achievement_pct": 0.9600942377, "atv": 83.5798927614, "upt": 3.2429311886, "avg_daily": 14388.6, "gap": -15549.4}], "monthlyAll": [{"month": "January", "target": 341378.0, "actual": 449070.6, "achievement_pct": 1.3154643826, "gap": 107692.6}, {"month": "February", "target": 311390.412, "actual": 342603.4, "achievement_pct": 1.100237473, "gap": 31212.988}, {"month": "March", "target": 437532.216, "actual": 348515.5, "achievement_pct": 0.7965482021, "gap": -89016.716}, {"month": "April", "target": 448422.6, "actual": 344377.102, "achievement_pct": 0.7679744553, "gap": -104045.498}, {"month": "May", "target": 389653.0, "actual": 374103.6, "achievement_pct": 0.9600942377, "gap": -15549.4}, {"month": "June", "target": 359408.67, "actual": 0.0, "achievement_pct": 0.0, "gap": -359408.67}, {"month": "July", "target": 413031.31, "actual": 0.0, "achievement_pct": 0.0, "gap": -413031.31}, {"month": "August", "target": 374496.86, "actual": 0.0, "achievement_pct": 0.0, "gap": -374496.86}, {"month": "September", "target": 396070.77, "actual": 0.0, "achievement_pct": 0.0, "gap": -396070.77}, {"month": "October", "target": 354839.57, "actual": 0.0, "achievement_pct": 0.0, "gap": -354839.57}, {"month": "November", "target": 507176.88, "actual": 0.0, "achievement_pct": 0.0, "gap": -507176.88}, {"month": "December", "target": 650383.0, "actual": 0.0, "achievement_pct": 0.0, "gap": -650383.0}], "weekly": [{"week": 1, "target": 23290.0, "actual": 28071.9, "qty": 1140.19, "transactions": 302.0, "cash": 21183.0, "bsp": 6893.3, "kina": 0.0, "credit": 0.0, "short_excess": 4.4, "refund": 0.0, "trading_days": 2, "week_label": "W01", "achievement_pct": 1.2053198798, "atv": 92.9533112583, "upt": 3.7754635762, "avg_daily": 14035.95, "gap": 4781.9}, {"week": 2, "target": 70602.0, "actual": 105771.8, "qty": 4251.37, "transactions": 1187.0, "cash": 83916.5, "bsp": 21737.8, "kina": 0.0, "credit": 122.0, "short_excess": 4.5, "refund": 0.0, "trading_days": 6, "week_label": "W02", "achievement_pct": 1.4981416957, "atv": 89.1085088458, "upt": 3.5816090986, "avg_daily": 17628.6333333333, "gap": 35169.8}, {"week": 3, "target": 86056.0, "actual": 100904.9, "qty": 4048.61, "transactions": 1110.0, "cash": 82968.0, "bsp": 333.6, "kina": 17619.1, "credit": 0.0, "short_excess": 15.8, "refund": 0.0, "trading_days": 6, "week_label": "W03", "achievement_pct": 1.1725492702, "atv": 90.9053153153, "upt": 3.6473963964, "avg_daily": 16817.4833333333, "gap": 14848.9}, {"week": 4, "target": 85180.0, "actual": 119521.1, "qty": 4677.41, "transactions": 1198.0, "cash": 92234.3, "bsp": 8522.0, "kina": 18776.03, "credit": 0.0, "short_excess": 11.23, "refund": 0.0, "trading_days": 6, "week_label": "W04", "achievement_pct": 1.4031591923, "atv": 99.7671953255, "upt": 3.9043489149, "avg_daily": 19920.1833333333, "gap": 34341.1}, {"week": 5, "target": 76250.0, "actual": 94800.9, "qty": 3497.51, "transactions": 1036.0, "cash": 76513.0, "bsp": 11258.8, "kina": 7042.3, "credit": 0.0, "short_excess": 13.2, "refund": 0.0, "trading_days": 6, "week_label": "W05", "achievement_pct": 1.2432904918, "atv": 91.5066602317, "upt": 3.3759749035, "avg_daily": 15800.15, "gap": 18550.9}, {"week": 6, "target": 78039.011, "actual": 93080.0, "qty": 3553.11, "transactions": 1103.0, "cash": 74940.0, "bsp": 14923.7, "kina": 3228.0, "credit": 0.0, "short_excess": 11.7, "refund": 0.0, "trading_days": 6, "week_label": "W06", "achievement_pct": 1.1927367967, "atv": 84.3880326383, "upt": 3.2213145966, "avg_daily": 15513.3333333333, "gap": 15040.989}, {"week": 7, "target": 66638.369, "actual": 84490.2, "qty": 3229.95, "transactions": 1023.0, "cash": 70447.0, "bsp": 10347.7, "kina": 3707.9, "credit": 0.0, "short_excess": 12.4, "refund": 0.0, "trading_days": 6, "week_label": "W07", "achievement_pct": 1.2678911754, "atv": 82.5906158358, "upt": 3.1573313783, "avg_daily": 14081.7, "gap": 17851.831}, {"week": 8, "target": 86049.112, "actual": 91342.7, "qty": 3518.8, "transactions": 1078.0, "cash": 75986.0, "bsp": 11767.5, "kina": 3599.6, "credit": 0.0, "short_excess": 10.4, "refund": 0.0, "trading_days": 6, "week_label": "W08", "achievement_pct": 1.0615182176, "atv": 84.7334879406, "upt": 3.2641929499, "avg_daily": 15223.7833333333, "gap": 5293.588}, {"week": 9, "target": 80663.92, "actual": 73690.5, "qty": 2852.65, "transactions": 862.0, "cash": 57161.0, "bsp": 12711.3, "kina": 3708.7, "credit": 115.4, "short_excess": 5.9, "refund": 0.0, "trading_days": 6, "week_label": "W09", "achievement_pct": 0.913549701, "atv": 85.4878190255, "upt": 3.3093387471, "avg_daily": 12281.75, "gap": -6973.42}, {"week": 10, "target": 113663.444, "actual": 74433.8, "qty": 2926.12, "transactions": 1007.0, "cash": 60485.0, "bsp": 9658.1, "kina": 4298.2, "credit": 0.0, "short_excess": 7.5, "refund": 0.0, "trading_days": 6, "week_label": "W10", "achievement_pct": 0.6548613818, "atv": 73.9163853029, "upt": 2.9057795432, "avg_daily": 12405.6333333333, "gap": -39229.644}, {"week": 11, "target": 95902.95, "actual": 81382.6, "qty": 3290.54, "transactions": 1023.0, "cash": 67209.0, "bsp": 11370.3, "kina": 2811.4, "credit": 0.0, "short_excess": 8.1, "refund": 0.0, "trading_days": 6, "week_label": "W11", "achievement_pct": 0.8485932914, "atv": 79.5528836755, "upt": 3.2165591398, "avg_daily": 13563.7666666667, "gap": -14520.35}, {"week": 12, "target": 93243.678, "actual": 86501.9, "qty": 3369.18, "transactions": 988.0, "cash": 70937.0, "bsp": 12096.7, "kina": 3475.9, "credit": 0.0, "short_excess": 7.7, "refund": 0.0, "trading_days": 6, "week_label": "W12", "achievement_pct": 0.9276972107, "atv": 87.5525303644, "upt": 3.4101012146, "avg_daily": 14416.9833333333, "gap": -6741.778}, {"week": 13, "target": 108170.027, "actual": 81614.3, "qty": 3137.1, "transactions": 927.0, "cash": 66585.0, "bsp": 10805.0, "kina": 4236.3, "credit": 0.0, "short_excess": 12.0, "refund": 0.0, "trading_days": 6, "week_label": "W13", "achievement_pct": 0.7545001352, "atv": 88.0413160734, "upt": 3.3841423948, "avg_daily": 13602.3833333333, "gap": -26555.727}, {"week": 14, "target": 96652.117, "actual": 78342.8, "qty": 3175.96, "transactions": 1019.0, "cash": 63289.0, "bsp": 9105.1, "kina": 5955.2, "credit": 0.0, "short_excess": 6.5, "refund": 151.5, "trading_days": 6, "week_label": "W14", "achievement_pct": 0.8105647598, "atv": 76.8820412169, "upt": 3.1167419038, "avg_daily": 13057.1333333333, "gap": -18309.317}, {"week": 15, "target": 104122.6, "actual": 84232.602, "qty": 3339.06, "transactions": 936.0, "cash": 64020.0, "bsp": 15965.9, "kina": 4260.7, "credit": 0.0, "short_excess": 13.998, "refund": 89.0, "trading_days": 6, "week_label": "W15", "achievement_pct": 0.8089752081, "atv": 89.9920961538, "upt": 3.5673717949, "avg_daily": 14038.767, "gap": -19889.998}, {"week": 16, "target": 104100.0, "actual": 69918.0, "qty": 2837.08, "transactions": 950.0, "cash": 60391.0, "bsp": 7606.5, "kina": 1925.8, "credit": 0.0, "short_excess": 5.3, "refund": 0.0, "trading_days": 6, "week_label": "W16", "achievement_pct": 0.6716426513, "atv": 73.5978947368, "upt": 2.9864, "avg_daily": 11653.0, "gap": -34182.0}, {"week": 17, "target": 104100.0, "actual": 82699.5, "qty": 3249.79, "transactions": 1010.0, "cash": 71098.0, "bsp": 8642.1, "kina": 2953.7, "credit": 0.0, "short_excess": -5.7, "refund": 10.5, "trading_days": 6, "week_label": "W17", "achievement_pct": 0.7944236311, "atv": 81.8806930693, "upt": 3.2176138614, "avg_daily": 13783.25, "gap": -21400.5}, {"week": 18, "target": 102000.0, "actual": 86715.8, "qty": 3251.25, "transactions": 984.0, "cash": 70479.0, "bsp": 13567.5, "kina": 2676.5, "credit": 0.0, "short_excess": 7.2, "refund": 0.0, "trading_days": 6, "week_label": "W18", "achievement_pct": 0.850154902, "atv": 88.1258130081, "upt": 3.3041158537, "avg_daily": 14452.6333333333, "gap": -15284.2}, {"week": 19, "target": 90900.0, "actual": 85834.5, "qty": 3385.3, "transactions": 1016.0, "cash": 70450.0, "bsp": 11225.6, "kina": 4158.5, "credit": 0.0, "short_excess": -0.4, "refund": 103.2, "trading_days": 6, "week_label": "W19", "achievement_pct": 0.9442739274, "atv": 84.4827755906, "upt": 3.331988189, "avg_daily": 14305.75, "gap": -5065.5}, {"week": 20, "target": 85153.0, "actual": 78852.7, "qty": 3131.71, "transactions": 1008.0, "cash": 67390.0, "bsp": 8158.7, "kina": 3307.61, "credit": 0.0, "short_excess": 3.61, "refund": 0.0, "trading_days": 6, "week_label": "W20", "achievement_pct": 0.9260120019, "atv": 78.2268849206, "upt": 3.1068551587, "avg_daily": 13142.1166666667, "gap": -6300.3}, {"week": 21, "target": 88400.0, "actual": 92860.5, "qty": 3492.9, "transactions": 1038.0, "cash": 77024.0, "bsp": 11117.44, "kina": 4722.9, "credit": 0.0, "short_excess": 3.84, "refund": 61.0, "trading_days": 6, "week_label": "W21", "achievement_pct": 1.0504581448, "atv": 89.460982659, "upt": 3.3650289017, "avg_daily": 15476.75, "gap": 4460.5}, {"week": 22, "target": 89200.0, "actual": 83607.2, "qty": 3195.45, "transactions": 1018.0, "cash": 70750.0, "bsp": 9101.3, "kina": 3761.1, "credit": 0.0, "short_excess": 5.2, "refund": 360.7, "trading_days": 6, "week_label": "W22", "achievement_pct": 0.9373004484, "atv": 82.1288801572, "upt": 3.1389489194, "avg_daily": 13934.5333333333, "gap": -5592.8}], "dailyCurrent": [{"date": "2026-05-01", "weekday": "Friday", "target": 19500.0, "actual": 21175.4, "qty": 787.0, "transactions": 219.0, "atv": 96.6913242009, "upt": 3.5936073059, "cash": 14755.0, "bsp": 6102.6, "kina": 319.2, "credit": 0.0, "short_excess": 1.4, "refund": 0.0, "achievement_pct": 1.0859179487}, {"date": "2026-05-02", "weekday": "Saturday", "target": 16500.0, "actual": 11773.3, "qty": 523.0, "transactions": 177.0, "atv": 66.515819209, "upt": 2.9548022599, "cash": 8835.0, "bsp": 1935.7, "kina": 1002.9, "credit": 0.0, "short_excess": 0.3, "refund": 0.0, "achievement_pct": 0.7135333333}, {"date": "2026-05-03", "weekday": "Sunday", "target": 0.0, "actual": 0.0, "qty": 0.0, "transactions": 0.0, "atv": 0.0, "upt": 0.0, "cash": 0.0, "bsp": 0.0, "kina": 0.0, "credit": 0.0, "short_excess": 0.0, "refund": 0.0, "achievement_pct": 0.0}, {"date": "2026-05-04", "weekday": "Monday", "target": 13500.0, "actual": 13945.6, "qty": 511.0, "transactions": 147.0, "atv": 94.8680272109, "upt": 3.4761904762, "cash": 12835.0, "bsp": 962.9, "kina": 148.5, "credit": 0.0, "short_excess": 0.8, "refund": 0.0, "achievement_pct": 1.0330074074}, {"date": "2026-05-05", "weekday": "Tuesday", "target": 14200.0, "actual": 13395.1, "qty": 547.0, "transactions": 155.0, "atv": 86.42, "upt": 3.5290322581, "cash": 12053.0, "bsp": 1210.6, "kina": 134.2, "credit": 0.0, "short_excess": 2.7, "refund": 53.2, "achievement_pct": 0.9433169014}, {"date": "2026-05-06", "weekday": "Wednesday", "target": 12100.0, "actual": 13690.3, "qty": 507.0, "transactions": 146.0, "atv": 93.7691780822, "upt": 3.4726027397, "cash": 11602.0, "bsp": 1286.9, "kina": 793.0, "credit": 0.0, "short_excess": -8.4, "refund": 0.0, "achievement_pct": 1.1314297521}, {"date": "2026-05-07", "weekday": "Thursday", "target": 17700.0, "actual": 13459.2, "qty": 519.14, "transactions": 156.0, "atv": 86.2769230769, "upt": 3.3278205128, "cash": 11592.0, "bsp": 1641.5, "kina": 227.2, "credit": 0.0, "short_excess": 1.5, "refund": 0.0, "achievement_pct": 0.7604067797}, {"date": "2026-05-08", "weekday": "Friday", "target": 18500.0, "actual": 13885.8, "qty": 537.16, "transactions": 173.0, "atv": 80.2647398844, "upt": 3.1049710983, "cash": 9608.0, "bsp": 2226.2, "kina": 2053.2, "credit": 0.0, "short_excess": 1.6, "refund": 0.0, "achievement_pct": 0.7505837838}, {"date": "2026-05-09", "weekday": "Saturday", "target": 14900.0, "actual": 17458.5, "qty": 764.0, "transactions": 239.0, "atv": 73.0481171548, "upt": 3.1966527197, "cash": 12760.0, "bsp": 3897.5, "kina": 802.4, "credit": 0.0, "short_excess": 1.4, "refund": 50.0, "achievement_pct": 1.1717114094}, {"date": "2026-05-10", "weekday": "Sunday", "target": 0.0, "actual": 0.0, "qty": 0.0, "transactions": 0.0, "atv": 0.0, "upt": 0.0, "cash": 0.0, "bsp": 0.0, "kina": 0.0, "credit": 0.0, "short_excess": 0.0, "refund": 0.0, "achievement_pct": 0.0}, {"date": "2026-05-11", "weekday": "Monday", "target": 12800.0, "actual": 11626.8, "qty": 452.86, "transactions": 125.0, "atv": 93.0144, "upt": 3.62288, "cash": 10066.0, "bsp": 1330.0, "kina": 231.5, "credit": 0.0, "short_excess": 0.7, "refund": 0.0, "achievement_pct": 0.90834375}, {"date": "2026-05-12", "weekday": "Tuesday", "target": 12800.0, "actual": 13071.5, "qty": 474.73, "transactions": 130.0, "atv": 100.55, "upt": 3.6517692308, "cash": 11499.0, "bsp": 1513.0, "kina": 60.6, "credit": 0.0, "short_excess": 1.1, "refund": 0.0, "achievement_pct": 1.0212109375}, {"date": "2026-05-13", "weekday": "Wednesday", "target": 11653.0, "actual": 13323.4, "qty": 510.94, "transactions": 160.0, "atv": 83.27125, "upt": 3.193375, "cash": 11166.0, "bsp": 1628.0, "kina": 529.5, "credit": 0.0, "short_excess": 0.1, "refund": 0.0, "achievement_pct": 1.1433450614}, {"date": "2026-05-14", "weekday": "Thursday", "target": 14500.0, "actual": 14811.8, "qty": 580.7, "transactions": 176.0, "atv": 84.1579545455, "upt": 3.2994318182, "cash": 12936.0, "bsp": 1056.7, "kina": 819.3, "credit": 0.0, "short_excess": 0.2, "refund": 0.0, "achievement_pct": 1.0215034483}, {"date": "2026-05-15", "weekday": "Friday", "target": 18500.0, "actual": 16148.0, "qty": 610.86, "transactions": 216.0, "atv": 74.7592592593, "upt": 2.8280555556, "cash": 14123.0, "bsp": 1195.7, "kina": 830.21, "credit": 0.0, "short_excess": 0.91, "refund": 0.0, "achievement_pct": 0.8728648649}, {"date": "2026-05-16", "weekday": "Saturday", "target": 14900.0, "actual": 9871.2, "qty": 501.62, "transactions": 201.0, "atv": 49.1104477612, "upt": 2.4956218905, "cash": 7600.0, "bsp": 1435.3, "kina": 836.5, "credit": 0.0, "short_excess": 0.6, "refund": 0.0, "achievement_pct": 0.6624966443}, {"date": "2026-05-17", "weekday": "Sunday", "target": 0.0, "actual": 0.0, "qty": 0.0, "transactions": 0.0, "atv": 0.0, "upt": 0.0, "cash": 0.0, "bsp": 0.0, "kina": 0.0, "credit": 0.0, "short_excess": 0.0, "refund": 0.0, "achievement_pct": 0.0}, {"date": "2026-05-18", "weekday": "Monday", "target": 13600.0, "actual": 14269.9, "qty": 556.72, "transactions": 160.0, "atv": 89.186875, "upt": 3.4795, "cash": 12805.0, "bsp": 1343.9, "kina": 121.6, "credit": 0.0, "short_excess": 0.6, "refund": 0.0, "achievement_pct": 1.0492573529}, {"date": "2026-05-19", "weekday": "Tuesday", "target": 13200.0, "actual": 11029.4, "qty": 393.11, "transactions": 129.0, "atv": 85.4992248062, "upt": 3.0473643411, "cash": 9824.0, "bsp": 493.0, "kina": 711.4, "credit": 0.0, "short_excess": -1.0, "refund": 0.0, "achievement_pct": 0.8355606061}, {"date": "2026-05-20", "weekday": "Wednesday", "target": 13400.0, "actual": 12634.9, "qty": 454.64, "transactions": 141.0, "atv": 89.6092198582, "upt": 3.2243971631, "cash": 11225.0, "bsp": 1281.74, "kina": 128.6, "credit": 0.0, "short_excess": 0.44, "refund": 0.0, "achievement_pct": 0.9429029851}, {"date": "2026-05-21", "weekday": "Thursday", "target": 15500.0, "actual": 15836.2, "qty": 574.04, "transactions": 166.0, "atv": 95.3987951807, "upt": 3.4580722892, "cash": 13708.0, "bsp": 1781.4, "kina": 347.3, "credit": 0.0, "short_excess": 0.5, "refund": 0.0, "achievement_pct": 1.0216903226}, {"date": "2026-05-22", "weekday": "Friday", "target": 17300.0, "actual": 20403.2, "qty": 783.39, "transactions": 228.0, "atv": 89.4877192982, "upt": 3.4359210526, "cash": 15727.0, "bsp": 4345.5, "kina": 331.1, "credit": 0.0, "short_excess": 0.4, "refund": 61.0, "achievement_pct": 1.1793757225}, {"date": "2026-05-23", "weekday": "Saturday", "target": 15400.0, "actual": 18686.9, "qty": 731.0, "transactions": 214.0, "atv": 87.3219626168, "upt": 3.4158878505, "cash": 13735.0, "bsp": 1871.9, "kina": 3082.9, "credit": 0.0, "short_excess": 2.9, "refund": 0.0, "achievement_pct": 1.2134350649}, {"date": "2026-05-24", "weekday": "Sunday", "target": 0.0, "actual": 0.0, "qty": 0.0, "transactions": 0.0, "atv": 0.0, "upt": 0.0, "cash": 0.0, "bsp": 0.0, "kina": 0.0, "credit": 0.0, "short_excess": 0.0, "refund": 0.0, "achievement_pct": 0.0}, {"date": "2026-05-25", "weekday": "Monday", "target": 14200.0, "actual": 15480.2, "qty": 554.75, "transactions": 150.0, "atv": 103.2013333333, "upt": 3.6983333333, "cash": 14154.0, "bsp": 1199.5, "kina": 127.4, "credit": 0.0, "short_excess": 0.7, "refund": 0.0, "achievement_pct": 1.0901549296}, {"date": "2026-05-26", "weekday": "Tuesday", "target": 13500.0, "actual": 10953.5, "qty": 394.54, "transactions": 128.0, "atv": 85.57421875, "upt": 3.08234375, "cash": 9250.0, "bsp": 1495.4, "kina": 209.1, "credit": 0.0, "short_excess": 1.0, "refund": 0.0, "achievement_pct": 0.8113703704}, {"date": "2026-05-27", "weekday": "Wednesday", "target": 13600.0, "actual": 17261.4, "qty": 646.0, "transactions": 183.0, "atv": 94.3245901639, "upt": 3.5300546448, "cash": 15074.0, "bsp": 2188.2, "kina": 0.0, "credit": 0.0, "short_excess": 0.8, "refund": 217.3, "achievement_pct": 1.2692205882}, {"date": "2026-05-28", "weekday": "Thursday", "target": 16100.0, "actual": 13132.3, "qty": 497.24, "transactions": 166.0, "atv": 79.1102409639, "upt": 2.9954216867, "cash": 11491.0, "bsp": 721.6, "kina": 920.5, "credit": 0.0, "short_excess": 0.8, "refund": 63.4, "achievement_pct": 0.8156708075}, {"date": "2026-05-29", "weekday": "Friday", "target": 19500.0, "actual": 16526.8, "qty": 640.47, "transactions": 219.0, "atv": 75.4648401826, "upt": 2.9245205479, "cash": 13502.0, "bsp": 1443.4, "kina": 1583.1, "credit": 0.0, "short_excess": 1.7, "refund": 80.0, "achievement_pct": 0.8475282051}, {"date": "2026-05-30", "weekday": "Saturday", "target": 12300.0, "actual": 10253.0, "qty": 462.45, "transactions": 172.0, "atv": 59.6104651163, "upt": 2.6886627907, "cash": 7279.0, "bsp": 2053.2, "kina": 921.0, "credit": 0.0, "short_excess": 0.2, "refund": 0.0, "achievement_pct": 0.8335772358}], "topProductsByMonth": {"January": [{"rank": 1, "Name": "LAMB RB", "sales": 128533.5, "qty": 3620.5221, "times": 1108.0}, {"rank": 2, "Name": "HEN LEG", "sales": 97573.9, "qty": 4082.4567, "times": 1071.0}, {"rank": 3, "Name": "LAMB BL", "sales": 37617.2, "qty": 1122.8375, "times": 445.0}, {"rank": 4, "Name": "MARYLAND", "sales": 35609.9, "qty": 1159.5639, "times": 403.0}, {"rank": 5, "Name": "SHEEP TONGUE WITH THGT", "sales": 16776.7, "qty": 484.8868, "times": 210.0}], "February": [{"rank": 1, "Name": "LAMB RB", "sales": 118716.2, "qty": 3344.0291, "times": 1005.0}, {"rank": 2, "Name": "HEN LEG", "sales": 33834.4, "qty": 1415.5924, "times": 477.0}, {"rank": 3, "Name": "SHEEP TONGUE WITH THGT", "sales": 33141.8, "qty": 946.64, "times": 358.0}, {"rank": 4, "Name": "MARYLAND", "sales": 32462.9, "qty": 986.7083, "times": 303.0}, {"rank": 5, "Name": "LAMB BL", "sales": 25611.1, "qty": 764.4719, "times": 344.0}], "March": [{"rank": 1, "Name": "LAMB RB", "sales": 91894.8, "qty": 2588.4693, "times": 824.0}, {"rank": 2, "Name": "HEN LEG", "sales": 56059.7, "qty": 2345.4498, "times": 811.0}, {"rank": 3, "Name": "MARYLAND", "sales": 24146.3, "qty": 733.9272, "times": 252.0}, {"rank": 4, "Name": "SHEEP TONGUE WITH THGT", "sales": 22482.0, "qty": 642.16, "times": 271.0}, {"rank": 5, "Name": "LAMB BL", "sales": 18371.9, "qty": 548.3665, "times": 273.0}], "April": [{"rank": 1, "Name": "LAMB RB", "sales": 82887.2, "qty": 2334.8223, "times": 796.0}, {"rank": 2, "Name": "HEN LEG", "sales": 45688.3, "qty": 1911.4992, "times": 656.0}, {"rank": 3, "Name": "MARYLAND", "sales": 29955.9, "qty": 910.4756, "times": 327.0}, {"rank": 4, "Name": "SHEEP TONGUE WITH THGT", "sales": 29808.3, "qty": 851.45, "times": 325.0}, {"rank": 5, "Name": "LAMB DICE BONELESS", "sales": 22062.6, "qty": 645.2917, "times": 216.0}], "May": [{"rank": 1, "Name": "LAMB RB", "sales": 76234.3, "qty": 2093.8718, "times": 795.0}, {"rank": 2, "Name": "HEN LEG", "sales": 51263.0, "qty": 2144.7693, "times": 838.0}, {"rank": 3, "Name": "SHEEP TONGUE WITH THGT", "sales": 35150.5, "qty": 1004.02, "times": 409.0}, {"rank": 4, "Name": "MARYLAND", "sales": 34875.6, "qty": 1060.0135, "times": 367.0}, {"rank": 5, "Name": "LAMB DICE BONELESS", "sales": 29576.2, "qty": 841.3398, "times": 321.0}]}, "payment": [{"method": "Cash", "amount": 1515455.8, "share": 0.8152720077}, {"method": "BSP", "amount": 236915.94, "share": 0.1274540201}, {"method": "Kina", "amount": 106225.44, "share": 0.0571462577}, {"method": "Credit", "amount": 237.4, "share": 0.0001277144}], "annual": [{"year": 2018, "sales": 926400.45}, {"year": 2019, "sales": 2151921.88}, {"year": 2020, "sales": 2053262.99}, {"year": 2021, "sales": 2408911.08}, {"year": 2022, "sales": 2488995.51}, {"year": 2023, "sales": 3704779.68}, {"year": 2024, "sales": 3953594.341}, {"year": 2025, "sales": 4522769.94}, {"year": 2026, "sales": 1858670.202}], "annualYtd": [{"year": 2019, "sales_ytd_to_may30": 719739.71}, {"year": 2020, "sales_ytd_to_may30": 620071.6299999999}, {"year": 2021, "sales_ytd_to_may30": 922424.25}, {"year": 2022, "sales_ytd_to_may30": 931327.79}, {"year": 2023, "sales_ytd_to_may30": 1087694.71}, {"year": 2024, "sales_ytd_to_may30": 1526675.08}, {"year": 2025, "sales_ytd_to_may30": 1741215.1400000001}, {"year": 2026, "sales_ytd_to_may30": 1858670.202}], "currentMonthName": "May"};
+
+const fmtMoney = v => 'K' + Math.round(Number(v||0)).toLocaleString();
+const fmtMoney2 = v => 'K' + Number(v||0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtPct = v => (Number(v||0)*100).toFixed(1) + '%';
+const fmtNum = v => Number(v||0).toLocaleString(undefined, {maximumFractionDigits:2});
+const el = id => document.getElementById(id);
+
+function drawBarChart(container, labels, series, opts={}) {
+  const W=760,H=330, m={l:55,r:20,t:25,b:50};
+  const max = Math.max(...series.flatMap(s=>s.values))*1.15 || 1;
+  const plotW=W-m.l-m.r, plotH=H-m.t-m.b;
+  const groupW=plotW/labels.length, barW=Math.min(26, groupW/(series.length+1));
+  let grid='';
+  for(let i=0;i<=4;i++){ const y=m.t+plotH-(plotH*i/4); const val=max*i/4; grid+=`<line x1="${m.l}" y1="${y}" x2="${W-m.r}" y2="${y}" stroke="#d9e2ec"/><text x="8" y="${y+4}" font-size="10" fill="#667085">${opts.pct?val.toFixed(0)+'%':Math.round(val).toLocaleString()}</text>`; }
+  let bars='';
+  labels.forEach((lab,i)=>{
+    series.forEach((s,j)=>{
+      const v=s.values[i]||0; const h=plotH*v/max; const x=m.l+i*groupW+(groupW-(barW*series.length))/2+j*barW; const y=m.t+plotH-h;
+      bars += `<rect x="${x}" y="${y}" width="${barW-2}" height="${h}" fill="${s.color}"><title>${lab} • ${s.name}: ${opts.pct?v.toFixed(1)+'%':fmtMoney(v)}</title></rect>`;
+    });
+    bars += `<text x="${m.l+i*groupW+groupW/2}" y="${H-18}" text-anchor="middle" font-size="10" fill="#667085">${lab}</text>`;
+  });
+  container.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${grid}${bars}</svg>`;
+}
+
+function drawLineChart(container, labels, series, opts={}) {
+  const W=760,H=330, m={l:55,r:25,t:25,b:50};
+  const max=Math.max(...series.flatMap(s=>s.values))*1.15 || 1;
+  const min=opts.min ?? 0, plotW=W-m.l-m.r, plotH=H-m.t-m.b;
+  const xAt=i=>m.l+(labels.length===1?plotW/2:i*plotW/(labels.length-1));
+  const yAt=v=>m.t+plotH-((v-min)/(max-min))*plotH;
+  let grid='';
+  for(let i=0;i<=4;i++){ const y=m.t+plotH-(plotH*i/4); const val=min+(max-min)*i/4; grid+=`<line x1="${m.l}" y1="${y}" x2="${W-m.r}" y2="${y}" stroke="#d9e2ec"/><text x="8" y="${y+4}" font-size="10" fill="#667085">${opts.pct?val.toFixed(0)+'%':Math.round(val).toLocaleString()}</text>`; }
+  let paths='';
+  series.forEach(s=>{
+    const d=s.values.map((v,i)=>(i?'L':'M')+xAt(i)+' '+yAt(v)).join(' ');
+    paths += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.5"/>`;
+    s.values.forEach((v,i)=>paths += `<circle cx="${xAt(i)}" cy="${yAt(v)}" r="3.2" fill="${s.color}"><title>${labels[i]} • ${s.name}: ${opts.pct?v.toFixed(1)+'%':fmtMoney(v)}</title></circle>`);
+  });
+  labels.forEach((lab,i)=>{ if(i%Math.ceil(labels.length/12)===0) paths += `<text x="${xAt(i)}" y="${H-18}" text-anchor="middle" font-size="9" fill="#667085">${lab}</text>`; });
+  container.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${grid}${paths}</svg>`;
+}
+
+function drawDonut(container, labels, values, colors) {
+  const W=520,H=330,cx=260,cy=160,r=110,thick=48,total=values.reduce((a,b)=>a+b,0)||1;
+  let start=-Math.PI/2, paths='', legend='';
+  values.forEach((v,i)=>{
+    const angle=(v/total)*Math.PI*2, end=start+angle;
+    const x1=cx+r*Math.cos(start), y1=cy+r*Math.sin(start), x2=cx+r*Math.cos(end), y2=cy+r*Math.sin(end);
+    const x3=cx+(r-thick)*Math.cos(end), y3=cy+(r-thick)*Math.sin(end), x4=cx+(r-thick)*Math.cos(start), y4=cy+(r-thick)*Math.sin(start);
+    const large=angle>Math.PI?1:0;
+    paths += `<path d="M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} L ${x3} ${y3} A ${r-thick} ${r-thick} 0 ${large} 0 ${x4} ${y4} Z" fill="${colors[i]}"><title>${labels[i]}: ${fmtMoney(v)} (${(v/total*100).toFixed(1)}%)</title></path>`;
+    legend += `<span><i class="dot" style="background:${colors[i]}"></i>${labels[i]}: ${(v/total*100).toFixed(1)}%</span>`;
+    start=end;
+  });
+  container.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${paths}<text x="${cx}" y="${cy-3}" text-anchor="middle" font-size="24" font-weight="800" fill="#102033">${fmtMoney(total)}</text><text x="${cx}" y="${cy+22}" text-anchor="middle" font-size="12" fill="#667085">YTD receipts</text></svg><div class="legend">${legend}</div>`;
+}
+
+function tableHTML(rows, columns) {
+  return `<div style="overflow:auto"><table><thead><tr>${columns.map(c=>`<th>${c.label}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${columns.map(c=>`<td>${c.format?c.format(r[c.key],r):r[c.key]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+function setup() {
+  const s = DATA.summary;
+  el('cutoff').textContent=s.current_end;
+  const cards = [
+    ['YTD Sales', fmtMoney(s.ytd_actual), `Target ${fmtMoney(s.ytd_target)}`, ''],
+    ['Target Achievement', fmtPct(s.ytd_ach), `${fmtMoney(Math.abs(s.ytd_gap))} behind target`, 'red'],
+    ['YoY vs 2025 YTD', fmtPct(s.yoy_vs_2025_ytd_pct), `2025 same period ${fmtMoney(s.sales_2025_ytd)}`, 'green'],
+    ['Transactions', s.transactions.toLocaleString(), `ATV ${fmtMoney2(s.atv)}`, 'gold'],
+    ['UPT / Quantity', `${s.upt.toFixed(2)} / ${fmtNum(s.qty)}`, 'basket and volume KPI', 'teal'],
+    ['Top Product', s.top_product_ytd.Name, fmtMoney(s.top_product_ytd['Sale Amount']), 'teal']
+  ];
+  el('kpiCards').innerHTML = cards.map(c=>`<div class="kpi ${c[3]}"><small>${c[0]}</small><strong>${c[1]}</strong><span>${c[2]}</span></div>`).join('');
+  el('execSummary').innerHTML = `As of <b>${s.current_end}</b>, Kwik Kai Butcher delivered <b>${fmtMoney(s.ytd_actual)}</b> in 2026 YTD sales against a target of <b>${fmtMoney(s.ytd_target)}</b>, reaching <b>${fmtPct(s.ytd_ach)}</b>. The business is behind target by <b>${fmtMoney(Math.abs(s.ytd_gap))}</b>, but still <b>${fmtPct(s.yoy_vs_2025_ytd_pct)}</b> ahead of the same 2025 YTD period. January remains the strongest month. May recovered to <b>${fmtMoney(DATA.monthlyYtd.find(m=>m.month==='May').actual)}</b> and achieved <b>${fmtPct(DATA.monthlyYtd.find(m=>m.month==='May').achievement_pct)}</b>. Operationally, the business produced <b>${s.transactions.toLocaleString()}</b> transactions, ATV of <b>${fmtMoney2(s.atv)}</b>, and UPT of <b>${s.upt.toFixed(2)}</b>. <b>${s.top_product_ytd.Name}</b> is the strongest product with <b>${fmtMoney(s.top_product_ytd['Sale Amount'])}</b> YTD.`;
+  const recs = [
+    'Protect and scale LAMB RB: keep stock depth, display priority, and daily availability discipline around the strongest revenue product.',
+    'Repair weekly target gaps: run weekly accountability on actual, target, gap, transactions, ATV, UPT, and payment mix.',
+    `Grow basket size: ATV is ${fmtMoney2(s.atv)} and UPT is ${s.upt.toFixed(2)}. Use structured counter bundles around lamb, hen leg, Maryland, and tongue.`
+  ];
+  el('recommendations').innerHTML = recs.map(r=>`<li>${r}</li>`).join('');
+  const monLabels = DATA.monthlyYtd.map(m=>m.month.slice(0,3));
+  drawBarChart(el('monthlyChart'), monLabels, [
+    {name:'Target', values:DATA.monthlyYtd.map(m=>m.target), color:'#b84d4d'},
+    {name:'Actual', values:DATA.monthlyYtd.map(m=>m.actual), color:'#3d73a8'}
+  ]);
+  el('latestWeek').textContent = DATA.weekly[DATA.weekly.length-1].week_label;
+  drawLineChart(el('weeklyChart'), DATA.weekly.map(w=>w.week_label), [
+    {name:'Actual', values:DATA.weekly.map(w=>w.actual), color:'#b84d4d'},
+    {name:'Target', values:DATA.weekly.map(w=>w.target), color:'#3d73a8'}
+  ]);
+  drawDonut(el('paymentChart'), DATA.payment.map(p=>p.method), DATA.payment.map(p=>p.amount), ['#3d73a8','#d89b2b','#2e7d32','#b91c1c']);
+  drawBarChart(el('annualChart'), DATA.annual.map(a=>String(a.year)), [{name:'Revenue', values:DATA.annual.map(a=>a.sales), color:'#b84d4d'}]);
+  el('dailySub').textContent = `${DATA.currentMonthName} 2026 target vs actual by day.`;
+  drawLineChart(el('dailyChart'), DATA.dailyCurrent.map(d=>d.date.slice(8,10)), [
+    {name:'Actual', values:DATA.dailyCurrent.map(d=>d.actual), color:'#b84d4d'},
+    {name:'Target', values:DATA.dailyCurrent.map(d=>d.target), color:'#3d73a8'}
+  ]);
+  const months = Object.keys(DATA.topProductsByMonth);
+  const tabs=el('productTabs');
+  tabs.innerHTML = months.map((m,i)=>`<button class="tab ${i===0?'active':''}" data-month="${m}">${m}</button>`).join('');
+  const renderProducts = m => {
+    el('topProductsTable').innerHTML = tableHTML(DATA.topProductsByMonth[m], [
+      {key:'rank',label:'#'},{key:'Name',label:'Product'},{key:'sales',label:'Sales',format:fmtMoney},{key:'qty',label:'Qty',format:fmtNum},{key:'times',label:'Times',format:fmtNum}
+    ]);
+  };
+  tabs.addEventListener('click', e=>{ if(e.target.classList.contains('tab')){ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); e.target.classList.add('active'); renderProducts(e.target.dataset.month); } });
+  renderProducts(months[0]);
+  el('monthlyTable').innerHTML = tableHTML(DATA.monthlyYtd, [
+    {key:'month',label:'Month'},{key:'actual',label:'Actual',format:fmtMoney},{key:'target',label:'Target',format:fmtMoney},{key:'gap',label:'Gap',format:fmtMoney},{key:'achievement_pct',label:'Ach %',format:fmtPct},{key:'transactions',label:'Transactions',format:fmtNum},{key:'qty',label:'Qty',format:fmtNum},{key:'atv',label:'ATV',format:fmtMoney2},{key:'upt',label:'UPT',format:v=>Number(v).toFixed(2)},{key:'avg_daily',label:'Avg Daily',format:fmtMoney},{key:'short_excess',label:'Short/Excess',format:fmtMoney2},{key:'refund',label:'Refund',format:fmtMoney2}
+  ]);
+  el('weeklyTable').innerHTML = tableHTML(DATA.weekly, [
+    {key:'week_label',label:'Week'},{key:'actual',label:'Actual',format:fmtMoney},{key:'target',label:'Target',format:fmtMoney},{key:'gap',label:'Gap',format:fmtMoney},{key:'achievement_pct',label:'Ach %',format:fmtPct},{key:'transactions',label:'Transactions',format:fmtNum},{key:'qty',label:'Qty',format:fmtNum},{key:'atv',label:'ATV',format:fmtMoney2},{key:'upt',label:'UPT',format:v=>Number(v).toFixed(2)},{key:'avg_daily',label:'Avg Daily',format:fmtMoney}
+  ]);
+  el('dailyTable').innerHTML = tableHTML(DATA.dailyCurrent, [
+    {key:'date',label:'Date'},{key:'weekday',label:'Day'},{key:'actual',label:'Actual',format:fmtMoney},{key:'target',label:'Target',format:fmtMoney},{key:'achievement_pct',label:'Ach %',format:fmtPct},{key:'transactions',label:'Transactions',format:fmtNum},{key:'qty',label:'Qty',format:fmtNum},{key:'atv',label:'ATV',format:fmtMoney2},{key:'upt',label:'UPT',format:v=>Number(v).toFixed(2)},{key:'cash',label:'Cash',format:fmtMoney},{key:'bsp',label:'BSP',format:fmtMoney},{key:'kina',label:'Kina',format:fmtMoney},{key:'credit',label:'Credit',format:fmtMoney}
+  ]);
+}
+setup();
+</script>
+</body>
+</html>
